@@ -12,10 +12,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: unzip -q "$(ls *.zip | head -n 1)"
+      - name: Preparar projeto
+        run: |
+          ls -la
+          mkdir -p tmp
+          for z in *.zip; do unzip -oq "$z" -d "tmp/${z%.zip}"; done
+          f=$(grep -rl 'versionCode = 2' tmp --include=build.gradle.kts | head -n 1)
+          test -n "$f" || { echo "O zip da versao nova nao esta no repositorio"; exit 1; }
+          mv "$(dirname "$(dirname "$f")")" projeto
       - run: gradle assembleDebug --no-daemon
-        working-directory: ModMenuPremium
+        working-directory: projeto
       - uses: actions/upload-artifact@v4
         with:
           name: ModMenuPremium-apk
-          path: ModMenuPremium/app/build/outputs/apk/debug/app-debug.apk
+          path: projeto/app/build/outputs/apk/debug/app-debug.apk
